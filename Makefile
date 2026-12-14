@@ -7,9 +7,15 @@ OBJ := $(SRC:.c=.o)
 
 ifeq ($(OS),Windows_NT)
 TARGET := maze.exe
+RUN_CMD := $(TARGET)
+RM := del /Q /F
 else
 TARGET := maze
+RUN_CMD := ./$(TARGET)
+RM ?= rm -f
 endif
+
+.DEFAULT_GOAL := run
 
 .PHONY: all clean run
 
@@ -22,7 +28,7 @@ src/%.o: src/%.c include/maze.h
 	$(CC) $(CPPFLAGS) $(CFLAGS) -c $< -o $@
 
 run: $(TARGET)
-	./$(TARGET)
+	$(RUN_CMD)
 
 clean:
-	$(RM) $(TARGET) $(OBJ)
+	$(RM) $(TARGET) $(subst /,\,$(OBJ))
