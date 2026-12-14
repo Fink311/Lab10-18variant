@@ -1,4 +1,4 @@
-CC ?= gcc
+CC := gcc
 CPPFLAGS ?= -Iinclude
 CFLAGS ?= -std=c11 -Wall -Wextra -Wpedantic -O2
 

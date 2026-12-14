@@ -149,9 +149,14 @@ static void print_status(const Maze *maze, const PathResult *path,
         return;
     }
 
+    Point exit_pt = maze->exit_pos;
+    if (has_path && path->found && path->path_count > 0) {
+        exit_pt = path->path[path->path_count - 1];
+    }
+
     printf("Карта: %dx%d | старт (%d,%d) | выход (%d,%d) | монет: %d\n",
            maze->rows, maze->cols, maze->start.r, maze->start.c,
-           maze->exit_pos.r, maze->exit_pos.c, maze->total_coins);
+           exit_pt.r, exit_pt.c, maze->total_coins);
 
     if (has_path) {
         if (path->found) {
@@ -191,11 +196,12 @@ static void load_maze(Maze *maze, PathResult *path, bool *has_maze,
         strcpy(filename, DEFAULT_MAZE_FILE);
     }
 
-    reset_state(maze, path, has_maze, has_path, has_player);
-
-    MazeStatus status = maze_load_from_file(filename, maze);
+    Maze loaded = {0};
+    MazeStatus status = maze_load_from_file(filename, &loaded);
     printf("%s\n", maze_status_message(status));
     if (status == MAZE_OK) {
+        reset_state(maze, path, has_maze, has_path, has_player);
+        *maze = loaded;
         *has_maze = true;
         maze_print(maze, NULL, NULL);
     }
@@ -214,11 +220,12 @@ static void generate_maze(Maze *maze, PathResult *path, bool *has_maze,
         return;
     }
 
-    reset_state(maze, path, has_maze, has_path, has_player);
-
-    MazeStatus status = maze_generate_random(rows, cols, seed, maze);
+    Maze generated = {0};
+    MazeStatus status = maze_generate_random(rows, cols, seed, &generated);
     printf("%s\n", maze_status_message(status));
     if (status == MAZE_OK) {
+        reset_state(maze, path, has_maze, has_path, has_player);
+        *maze = generated;
         *has_maze = true;
         printf("Сгенерирован лабиринт %dx%d, монет: %d\n",
                maze->rows, maze->cols, maze->total_coins);

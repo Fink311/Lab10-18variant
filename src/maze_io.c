@@ -251,7 +251,7 @@ MazeStatus maze_load_from_file(const char *filename, Maze *out_maze) {
     if (!filename || !out_maze) {
         return MAZE_ERR_INVALID_SIZE;
     }
-    maze_reset_fields(out_maze);
+    maze_free(out_maze);
 
     FILE *fp = fopen(filename, "r");
     if (!fp) {
@@ -373,25 +373,11 @@ MazeStatus maze_generate_random(int rows, int cols, unsigned int seed, Maze *out
     if (!out_maze) {
         return MAZE_ERR_INVALID_SIZE;
     }
-    maze_reset_fields(out_maze);
+    maze_free(out_maze);
 
     if (rows < MAZE_MIN_DIM || rows > MAZE_MAX_DIM ||
         cols < MAZE_MIN_DIM || cols > MAZE_MAX_DIM) {
         return MAZE_ERR_INVALID_SIZE;
-    }
-
-    /* Делаем размеры нечётными для корректной сетки стен и проходов */
-    if (rows % 2 == 0) {
-        rows--;
-    }
-    if (cols % 2 == 0) {
-        cols--;
-    }
-    if (rows < MAZE_MIN_DIM) {
-        rows = MAZE_MIN_DIM;
-    }
-    if (cols < MAZE_MIN_DIM) {
-        cols = MAZE_MIN_DIM;
     }
 
     int total = rows * cols;
@@ -451,18 +437,22 @@ MazeStatus maze_generate_random(int rows, int cols, unsigned int seed, Maze *out
 
     free(stack);
 
-    /* Ставим старт и выход в противоположных углах проходов. */
-    int exit_r = rows - 2;
-    int exit_c = cols - 2;
-    if (exit_r < 1) {
-        exit_r = 1;
-    }
-    if (exit_c < 1) {
-        exit_c = 1;
+    int exit_r = 1;
+    int exit_c = 1;
+    for (int r = 1; r <= rows - 2; r++) {
+        for (int c = 1; c <= cols - 2; c++) {
+            if (out_maze->cells[r * cols + c] != CELL_FLOOR) {
+                continue;
+            }
+            int score = r + c;
+            int best = exit_r + exit_c;
+            if (score > best || (score == best && r > exit_r)) {
+                exit_r = r;
+                exit_c = c;
+            }
+        }
     }
 
-    /* Для минимальной карты 3x3 единственная проходимая клетка совпадает
-       со стартом; прорубаем соседнюю клетку, чтобы выход существовал. */
     if (exit_r == 1 && exit_c == 1) {
         if (cols > 2) {
             exit_c = 2;

@@ -34,8 +34,6 @@ static bool maze_is_searchable(const Maze *maze)
         return false; /* индексы BFS хранятся в int; память должна помещаться */
     if (!in_bounds(maze, maze->start.r, maze->start.c))
         return false;
-    if (!in_bounds(maze, maze->exit_pos.r, maze->exit_pos.c))
-        return false;
     return true;
 }
 
@@ -50,9 +48,8 @@ PathResult maze_find_shortest_path(const Maze *maze)
     const int cols = maze->cols;
     const size_t total = (size_t)rows * (size_t)cols;
     const int start = maze->start.r * cols + maze->start.c;
-    const int goal = maze->exit_pos.r * cols + maze->exit_pos.c;
 
-    if (maze->cells[start] == CELL_WALL || maze->cells[goal] == CELL_WALL)
+    if (maze->cells[start] == CELL_WALL)
         return res;
 
     int *dist = malloc(total * sizeof(int)); 
@@ -74,8 +71,13 @@ PathResult maze_find_shortest_path(const Maze *maze)
     dist[start] = 0;
     queue[tail++] = start;
 
-    while (head < tail && dist[goal] == -1) {
+    int goal = -1;
+    while (head < tail && goal < 0) {
         int cur = queue[head++];
+        if (maze->cells[cur] == CELL_EXIT) {
+            goal = cur;
+            break;
+        }
         int cr = cur / cols;
         int cc = cur % cols;
 
@@ -93,7 +95,7 @@ PathResult maze_find_shortest_path(const Maze *maze)
         }
     }
 
-    if (dist[goal] != -1) {
+    if (goal >= 0) {
         int count = dist[goal] + 1;
         Point *path = malloc((size_t)count * sizeof(Point));
         if (path != NULL) {
