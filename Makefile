@@ -1,4 +1,4 @@
-CC ?= gcc
+CC := gcc
 CPPFLAGS ?= -Iinclude
 CFLAGS ?= -std=c11 -Wall -Wextra -Wpedantic -O2
 
@@ -7,8 +7,8 @@ OBJ := $(SRC:.c=.o)
 
 ifeq ($(OS),Windows_NT)
 TARGET := maze.exe
-RUN_CMD := $(TARGET)
-RM := del /Q /F
+RUN_CMD := ./$(TARGET)
+RM := rm -f
 else
 TARGET := maze
 RUN_CMD := ./$(TARGET)
@@ -31,4 +31,4 @@ run: $(TARGET)
 	$(RUN_CMD)
 
 clean:
-	$(RM) $(TARGET) $(subst /,\,$(OBJ))
+	$(RM) $(TARGET) $(OBJ)
