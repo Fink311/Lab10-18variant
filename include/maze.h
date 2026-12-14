@@ -4,6 +4,9 @@
 #include <stddef.h>
 #include <stdbool.h>
 
+#define MAZE_MIN_DIM 3
+#define MAZE_MAX_DIM 200
+
 /* Обозначения клеток на карте лабиринта */
 typedef enum {
     CELL_WALL  = '#', /* Стена */

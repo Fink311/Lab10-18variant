@@ -214,23 +214,37 @@ static void generate_maze(Maze *maze, PathResult *path, bool *has_maze,
     int cols = 21;
     unsigned int seed = 42;
 
-    if (!prompt_int("Строк [15]: ", 15, &rows) ||
-        !prompt_int("Столбцов [21]: ", 21, &cols) ||
-        !prompt_uint("Случайное зерно [42]: ", 42, &seed)) {
+    if (!prompt_int("Строк [15]: ", 15, &rows)) {
+        return;
+    }
+    if (rows < MAZE_MIN_DIM || rows > MAZE_MAX_DIM) {
+        printf("Строк должно быть от %d до %d.\n", MAZE_MIN_DIM, MAZE_MAX_DIM);
+        return;
+    }
+    if (!prompt_int("Столбцов [21]: ", 21, &cols)) {
+        return;
+    }
+    if (cols < MAZE_MIN_DIM || cols > MAZE_MAX_DIM) {
+        printf("Столбцов должно быть от %d до %d.\n", MAZE_MIN_DIM, MAZE_MAX_DIM);
+        return;
+    }
+    if (!prompt_uint("Случайное зерно [42]: ", 42, &seed)) {
         return;
     }
 
     Maze generated = {0};
     MazeStatus status = maze_generate_random(rows, cols, seed, &generated);
-    printf("%s\n", maze_status_message(status));
-    if (status == MAZE_OK) {
-        reset_state(maze, path, has_maze, has_path, has_player);
-        *maze = generated;
-        *has_maze = true;
-        printf("Сгенерирован лабиринт %dx%d, монет: %d\n",
-               maze->rows, maze->cols, maze->total_coins);
-        maze_print(maze, NULL, NULL);
+    if (status != MAZE_OK) {
+        printf("%s\n", maze_status_message(status));
+        return;
     }
+
+    reset_state(maze, path, has_maze, has_path, has_player);
+    *maze = generated;
+    *has_maze = true;
+    printf("Сгенерирован лабиринт %dx%d, монет: %d\n",
+           maze->rows, maze->cols, maze->total_coins);
+    maze_print(maze, NULL, NULL);
 }
 
 static bool ensure_path(const Maze *maze, PathResult *path, bool *has_path)

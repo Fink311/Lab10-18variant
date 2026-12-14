@@ -7,8 +7,6 @@
 #include <stdlib.h>
 #include <string.h>
 
-#define MAZE_MIN_DIM 3
-#define MAZE_MAX_DIM 200
 #define MAZE_LINE_BUF 4096
 
 static void maze_reset_fields(Maze *maze) {
@@ -43,8 +41,13 @@ const char *maze_status_message(MazeStatus status) {
             return "Ошибка: не удалось открыть файл лабиринта.";
         case MAZE_ERR_EMPTY_FILE:
             return "Ошибка: файл лабиринта пуст.";
-        case MAZE_ERR_INVALID_SIZE:
-            return "Ошибка: некорректные размеры лабиринта (ожидаются целые числа).";
+        case MAZE_ERR_INVALID_SIZE: {
+            static char message[160];
+            snprintf(message, sizeof(message),
+                     "Ошибка: некорректные размеры лабиринта (допустимо от %d до %d).",
+                     MAZE_MIN_DIM, MAZE_MAX_DIM);
+            return message;
+        }
         case MAZE_ERR_BROKEN_ROW:
             return "Ошибка: битая строка карты (неверная длина или недопустимый символ).";
         case MAZE_ERR_NO_START_OR_EXIT:
@@ -260,6 +263,7 @@ MazeStatus maze_load_from_file(const char *filename, Maze *out_maze) {
 
     char buf[MAZE_LINE_BUF];
     bool found_header = false;
+    bool route_report = false;
     int rows = 0;
     int cols = 0;
 
@@ -268,7 +272,13 @@ MazeStatus maze_load_from_file(const char *filename, Maze *out_maze) {
         if (is_blank_line(buf)) {
             continue;
         }
-        if (!parse_two_ints(buf, &rows, &cols)) {
+        if (strncmp(buf, "# route", 7) == 0) {
+            if (sscanf(buf, "# route %dx%d", &rows, &cols) != 2) {
+                fclose(fp);
+                return MAZE_ERR_INVALID_SIZE;
+            }
+            route_report = true;
+        } else if (!parse_two_ints(buf, &rows, &cols)) {
             fclose(fp);
             return MAZE_ERR_INVALID_SIZE;
         }
@@ -317,6 +327,9 @@ MazeStatus maze_load_from_file(const char *filename, Maze *out_maze) {
 
         for (int c = 0; c < cols; c++) {
             char ch = buf[c];
+            if (route_report && ch == CELL_PATH) {
+                ch = CELL_FLOOR;
+            }
             if (!is_valid_cell_char(ch)) {
                 fclose(fp);
                 maze_free(out_maze);
